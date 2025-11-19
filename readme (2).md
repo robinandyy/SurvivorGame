@@ -1,5 +1,5 @@
-Meagan Mann 20mmm27@queensu.ca
-Robin Andersen 19risa@queensu.ca
+
+Robin Andersen & Meagan Mann
 # Survivor Domain
 
 ## Overview
@@ -20,4 +20,5 @@ This domain models a social deduction game where agents:
 7. `cast-vote` – Publicly cast your vote.
 8. `create-true-alliance` – Form a mutual alliance.
 9. `create-one-sided-alliance` – Create a one-sided alliance.
+
 
