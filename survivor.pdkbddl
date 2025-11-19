@@ -1,0 +1,175 @@
+
+(define (domain survivor)
+
+    (:agents a b c d
+    )
+
+    (:types)
+    (:constants)
+
+    (:predicates
+        (has-idol ?p1 - agent)
+        (alliance ?p1 - agent ?p2 - agent)
+        (distrust ?p1 - agent ?p2 - agent)
+        (in-the-game ?p1 - agent)
+        (vote-intent ?p1 - agent ?p2 - agent)
+        (trust ?p1 - agent ?p2 - agent)
+    )
+
+    ; tell truth about hidden immunity idol
+    ; private interaction
+    ; precondition: agent a has idol
+    ; effect: 
+    ; the agent b they tell now believes that agent a has idol
+    ; the agent a believes that agent b believes agent a has an idol
+    (:action tell-truth-about-idol
+        :derive-condition never
+        :parameters (?p1 - agent ?p2 - agent)
+        :precondition (and (has-idol ?p1))
+        :effect (and [?p2](has-idol ?p1) [?p1][?p2](has-idol ?p1))
+    )
+
+
+    ; lie about hidden immunity idol
+    ; private interaction
+    ; precondition: 
+    ; effect: 
+    ; if agent a is in an alliance with agent b, agent b believes a has the idolf
+    ; if agent a is not in an alliance with agent b, agent b thinks it's possible agent a has an idol
+    (:action lie-about-idol
+        :derive-condition never
+        :parameters (?p1 - agent ?p2 - agent)
+        :precondition (and
+            (distrust ?p1 ?p2)
+
+        )
+        :effect (and
+            (when [?p2](alliance ?p2 ?p1) [?p2](has-idol ?p1))
+            (when [?p2](!alliance ?p2 ?p1) <?p2>(has-idol ?p1))
+        )
+
+    )
+
+    ; create your voting intentions
+    ; precondition: you cannot vote for yourself, voter cannot be the same as votee
+    ; effect:
+    ; (intended-vote ?voter ?votee)
+    (:action create-voting-intent
+        :derive-condition never
+        :parameters (?p1 - agent ?p2 - agent)
+        :precondition (and
+            (in-the-game ?p1)
+            (in-the-game ?p2)
+
+        )
+        :effect (and (vote-intent ?p1 ?p2))
+    )
+
+    ; tell the truth about your voting intentions
+    ; precodnitions: agent has intended vote and tells another agent in alliance
+    ; effect: when other agent beleives they are in alliance then they beleive vote otherwise they think its possible
+    (:action truth-about-voting-intent
+        :derive-condition never
+        :parameters (?p1 - agent ?p2 - agent ?p3 - agent)
+        :precondition (and
+            (vote-intent ?p1 ?p2) [?p1](alliance ?p1 ?p3)
+        )
+        :effect (and
+            (when [?p3](alliance ?p3 ?p1) [?p3](vote-intent ?p1 ?p2))
+            (when [?p3](!alliance ?p3 ?p1) <?p3>(vote-intent ?p1 ?p2))
+        )
+
+    )
+
+    ; Cast a public vote
+    ; public - all agents see how one agents vote
+    ; precondition: agent has a voting intention 
+    ; effect: agent a votes for agent b
+    (:action cast-vote
+        :derive-condition always
+        :parameters (?voter - agent ?votee - agent)
+        :precondition (and
+            (vote-intent ?voter ?votee)
+            (in-the-game ?voter)
+            (in-the-game ?votee)
+        )
+        :effect (and
+            ; everyone learns the true vote
+            [a](vote-intent ?voter ?votee)
+            [b](vote-intent ?voter ?votee)
+            [c](vote-intent ?voter ?votee)
+            [d](vote-intent ?voter ?votee)
+        )
+    )
+
+    ; create true alliance with another agent
+    ; precondition: trust eachother and in game
+    ; effect: beleive eachother
+    (:action create-true-alliance
+        :derive-condition never
+        :parameters (?p1 - agent ?p2 - agent)
+        :precondition (and (in-the-game ?p1)(in-the-game ?p2)(trust ?p1 ?p2))
+        :effect (and (alliance ?p1 ?p2)(alliance ?p2 ?p1)[?p1](alliance ?p1 ?p2) [?p1](alliance ?p2 ?p1) [?p2](alliance ?p1 ?p2) [?p2](alliance ?p2 ?p1) [?p1][?p2](alliance ?p1 ?p2) [?p1][?p2](alliance ?p2 ?p1) [?p2][?p1](alliance ?p1 ?p2) [?p2][?p1](alliance ?p2 ?p1))
+    )
+
+    ; create one sided alliance with another agent
+    ; precondition: distrust eachother and in game
+    ; effect: one person doesnt believe the other
+    (:action create-one-sided-alliance
+        :derive-condition never
+        :parameters (?p1 - agent ?p2 - agent)
+        :precondition (and (in-the-game ?p1)(in-the-game ?p2)(distrust ?p1 ?p2))
+        :effect (and [?p1](alliance ?p1 ?p2) [?p1](alliance ?p2 ?p1) [?p2](!alliance ?p1 ?p2) [?p2](!alliance ?p2 ?p1) [?p1][?p2](alliance ?p1 ?p2) [?p1][?p2](alliance ?p2 ?p1) [?p2][?p1](alliance ?p1 ?p2) [?p2][?p1](alliance ?p2 ?p1))
+    )
+
+)
+
+(define (problem survivor1)
+
+    (:domain survivor)
+
+    (:objects
+        ; l0 l1 - loc
+        )
+
+    (:projection)
+    (:task valid_generation
+    )
+
+    (:init-type complete
+    )
+    (:init
+
+        (in-the-game a)
+        (in-the-game b)
+        (in-the-game c)
+        (in-the-game d)
+
+        (has-idol c)
+        (trust c d)
+        (trust d c)
+
+        (distrust a b)
+
+    )
+
+    (:depth 2)
+
+    ; Goal:
+
+    ; TRUE ALLIANCE BETWEEN C AND D
+    ; c and d have a true alliance
+    ; d believes c has the idol, which is true
+    ; c intends to vote for a - a is a target
+
+    ; B PLANS TO BLINSIDE A
+    ; b does not believe they are in an alliance with a, but a believes they are in an alliance with b
+    ; b actually intends to vote for a
+    ;
+
+    (:goal [d](has-idol c) [d](alliance d c) [c](alliance c d)
+        (vote-intent c a) [d](vote-intent c a) [b](!alliance b a) [a](alliance a b)
+        (vote-intent b a)
+
+    )
+)
